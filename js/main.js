@@ -84,6 +84,7 @@ class FireflyApp {
     this._setupGameCanvas();
     this._buildMenuShades();
     this._buildHelpGraphics();
+    this._buildSideShades();
     this._buildSideItems();
     this._syncSettingsUI();
     this._syncMenuStatus();
@@ -296,6 +297,61 @@ class FireflyApp {
       card.append(cv, textWrap);
       this.dom.helpItems.appendChild(card);
     }
+  }
+
+  _buildSideShades() {
+    this.sideShadeBadges = {};
+    this.dom.sideShadesList.innerHTML = "";
+    C.SHADE_INFO.forEach((info, i) => {
+      const row = document.createElement("div");
+      row.className = "side-shade-row";
+
+      const left = document.createElement("div");
+      left.className = "side-shade-left";
+
+      const cv = this._createMiniCanvas(28, 28, (ctx, t) => {
+        ctx.clearRect(0, 0, 28, 28);
+        const w = this.world;
+        const s = w ? w.shades[i] : null;
+        let mode = "normal";
+        let color = info.color;
+        let dir = C.RIGHT;
+        let phase = i * 1.7;
+        let animT = t;
+        if (s) {
+          dir = s.direction;
+          phase = s.phase;
+          animT = s.anim;
+          if (s.state === EATEN || s.state === ENTERING) {
+            mode = "eyes";
+          } else if (s.frozen > 0) {
+            mode = "frozen";
+            color = C.FROZEN_COLOR;
+          } else if (s.frightened) {
+            const flashing =
+              w.frightTimer < C.FRIGHT_FLASH_TIME && Math.floor(w.frightTimer * 5) % 2 === 0;
+            mode = "fright";
+            color = flashing ? s.color : C.FRIGHT_COLOR;
+          }
+        }
+        drawShade(ctx, 14, 18, color, animT, phase, dir, mode, 0.68);
+      });
+      cv.className = "side-shade-icon";
+      cv.setAttribute("aria-hidden", "true");
+
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = info.name;
+
+      left.append(cv, nameEl);
+
+      const badge = document.createElement("span");
+      badge.className = "side-shade-state";
+      badge.textContent = "影巢待命";
+
+      row.append(left, badge);
+      this.dom.sideShadesList.appendChild(row);
+      this.sideShadeBadges[info.key] = badge;
+    });
   }
 
   _buildSideItems() {
@@ -1024,33 +1080,26 @@ class FireflyApp {
 
     // Side telemetry shades state
     if (this.dom.sideShadesList.offsetParent !== null) {
-      this.dom.sideShadesList.innerHTML = w.shades
-        .map((s) => {
-          let label = w.mode === C.CHASE ? "追击中" : "巡逻中";
-          let cls = "";
-          if (s.state === HOUSE || s.state === LEAVING) label = "影巢待命";
-          else if (s.state === EATEN || s.state === ENTERING) label = "归巢重生";
-          else if (s.frozen > 0) {
-            label = "已冻结";
-            cls = "side-shade-state--frozen";
-          } else if (s.frightened) {
-            label = "惊慌逃逸";
-            cls = "side-shade-state--fright";
-          } else if (s.key === "ember" && w.rage) {
-            label = "暴怒追击";
-            cls = "side-shade-state--rage";
-          }
-          return `
-            <div class="side-shade-row">
-              <div class="side-shade-left">
-                <span class="dot" style="--c:${s.hex}"></span>
-                <strong>${s.name}</strong>
-              </div>
-              <span class="side-shade-state ${cls}">${label}</span>
-            </div>
-          `;
-        })
-        .join("");
+      for (const s of w.shades) {
+        const badge = this.sideShadeBadges?.[s.key];
+        if (!badge) continue;
+        let label = w.mode === C.CHASE ? "追击中" : "巡逻中";
+        let cls = "";
+        if (s.state === HOUSE || s.state === LEAVING) label = "影巢待命";
+        else if (s.state === EATEN || s.state === ENTERING) label = "归巢重生";
+        else if (s.frozen > 0) {
+          label = "已冻结";
+          cls = "side-shade-state--frozen";
+        } else if (s.frightened) {
+          label = "惊慌逃逸";
+          cls = "side-shade-state--fright";
+        } else if (s.key === "ember" && w.rage) {
+          label = "暴怒追击";
+          cls = "side-shade-state--rage";
+        }
+        badge.textContent = label;
+        badge.className = cls ? `side-shade-state ${cls}` : "side-shade-state";
+      }
 
       const activeKind = w.item ? w.item.kind : null;
       for (const [kind, row] of Object.entries(this.sideItemRows || {})) {
