@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>萤火迷宫 · Firefly Maze</title>
+  <link rel="icon" type="image/png" href="assets/images/icon.png" />
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body data-theme="forest">
+  <!-- Fullscreen animated summer night sky backdrop -->
+  <canvas id="sky-canvas" aria-hidden="true"></canvas>
+
+  <div id="app" class="app-shell">
+    <!-- ==================== MENU SCREEN ==================== -->
+    <section id="screen-menu" class="screen screen--active" aria-label="主菜单">
+      <div class="menu-card glass-panel">
+        <div class="hero-stage">
+          <canvas id="hero-canvas" width="540" height="156" aria-hidden="true"></canvas>
+          <div class="hero-title-wrap">
+            <h1 class="hero-title">萤火迷宫</h1>
+            <p class="hero-subtitle">F I R E F L Y &nbsp;&nbsp; M A Z E</p>
+          </div>
+        </div>
+
+        <p class="hero-tagline">夏夜林间收集光露点亮迷宫，借助萤光果驱散四只性格各异的夜影</p>
+
+        <!-- Four live animated Shade character cards -->
+        <div class="shade-roster" id="menu-shade-roster"></div>
+
+        <!-- Primary menu navigation -->
+        <div class="menu-actions" role="menu">
+          <button id="btn-start" class="btn btn--primary btn--lg" type="button" data-menu-idx="0">
+            <svg class="btn-icon" viewBox="0 0 16 16" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M4 2.8v10.4L13.2 8 4 2.8z"/></svg>
+            <span>开始游戏</span>
+            <kbd class="kbd-hint">Enter</kbd>
+          </button>
+          <div class="menu-sub-actions">
+            <button id="btn-settings" class="btn btn--ghost" type="button" data-menu-idx="1">游戏设置</button>
+            <button id="btn-scores" class="btn btn--ghost" type="button" data-menu-idx="2">排行榜</button>
+            <button id="btn-help" class="btn btn--ghost" type="button" data-menu-idx="3">玩法说明</button>
+          </div>
+        </div>
+
+        <div class="menu-status-strip">
+          <span id="menu-current-config" class="status-pill">普通难度 · 经典模式 · 第 1 关 萤火森林</span>
+          <span class="status-pill status-pill--gold">最高分 <strong id="menu-best-score" class="mono">0</strong></span>
+        </div>
+
+        <p class="menu-footer-hint">支持方向键 / WASD 操控 · 鼠标点击 · 触屏滑动</p>
+      </div>
+    </section>
+
+    <!-- ==================== GAMEPLAY SCREEN ==================== -->
+    <section id="screen-game" class="screen" aria-label="游戏界面">
+      <div class="game-layout">
+        <!-- Main center theater column -->
+        <div class="stage-column">
+          <!-- Top HUD -->
+          <header class="hud-top glass-panel">
+            <div class="hud-metric">
+              <span class="hud-label">得分</span>
+              <span id="hud-score" class="hud-value mono">0</span>
+            </div>
+
+            <div class="hud-center-block">
+              <div class="hud-metric hud-metric--center">
+                <span class="hud-label">最高分</span>
+                <span id="hud-best" class="hud-value hud-value--gold mono">0</span>
+              </div>
+              <div class="level-progress-wrap" title="本关光露收集进度">
+                <div class="level-progress-bar">
+                  <div id="hud-progress-fill" class="level-progress-fill"></div>
+                </div>
+                <span id="hud-dots-left" class="hud-dots-text mono">0/0</span>
+              </div>
+            </div>
+
+            <div class="hud-right-block">
+              <div class="hud-metric hud-metric--right">
+                <span id="hud-level-name" class="hud-label hud-level-theme">萤火森林</span>
+                <span id="hud-level-num" class="hud-value">第 1 关</span>
+              </div>
+              <div class="hud-tools">
+                <button id="btn-hud-sound" class="icon-btn" type="button" title="开关音效 (M)" aria-label="开关音效">
+                  <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+                </button>
+                <button id="btn-hud-pause" class="icon-btn" type="button" title="暂停游戏 (P)" aria-label="暂停游戏">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="8" y1="5" x2="8" y2="19"/><line x1="16" y1="5" x2="16" y2="19"/></svg>
+                </button>
+                <button id="btn-hud-fullscreen" class="icon-btn" type="button" title="全屏切换 (F)" aria-label="全屏切换">
+                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 3 21 3 21 9"/><polyline points="9 21 3 21 3 15"/><line x1="21" y1="3" x2="14" y2="10"/><line x1="3" y1="21" x2="10" y2="14"/></svg>
+                </button>
+              </div>
+            </div>
+          </header>
+
+          <!-- Maze Canvas Stage -->
+          <div id="maze-frame" class="maze-frame">
+            <canvas id="game-canvas" width="672" height="744" aria-label="萤火迷宫画布"></canvas>
+
+            <!-- Level Intro Banner -->
+            <div id="level-banner" class="level-banner hidden" aria-live="polite">
+              <div id="banner-level" class="banner-level">第 1 关</div>
+              <div id="banner-name" class="banner-name">萤火森林</div>
+            </div>
+
+            <!-- Ready Prompt -->
+            <div id="ready-badge" class="ready-badge hidden">准备！</div>
+
+            <!-- Extra life toast -->
+            <div id="extra-life-toast" class="extra-life-toast hidden">✨ 奖励生命 +1</div>
+
+            <!-- Pause Overlay -->
+            <div id="overlay-pause" class="stage-overlay hidden" role="dialog" aria-modal="true" aria-label="游戏暂停">
+              <div class="overlay-card glass-panel">
+                <h2 class="overlay-title">游戏暂停</h2>
+                <p class="overlay-desc">稍作歇息，夏夜森林正静候萤萤归来</p>
+                <div class="overlay-buttons">
+                  <button id="btn-resume" class="btn btn--primary" type="button">继续游戏</button>
+                  <button id="btn-restart" class="btn btn--ghost" type="button">重新开始</button>
+                  <button id="btn-pause-menu" class="btn btn--ghost" type="button">返回主菜单</button>
+                </div>
+                <p class="overlay-kbd">P / Esc 继续 · Q 返回主菜单</p>
+              </div>
+            </div>
+
+            <!-- New Highscore Name Entry Overlay -->
+            <div id="overlay-entry" class="stage-overlay hidden" role="dialog" aria-modal="true" aria-label="新纪录录入">
+              <div class="overlay-card glass-panel overlay-card--wide">
+                <div class="badge-glow">NEW RECORD</div>
+                <h2 class="overlay-title">新纪录！</h2>
+                <p id="entry-rank-text" class="overlay-desc">得分 0，进入排行榜第 1 名</p>
+                <form id="entry-form" class="entry-form">
+                  <label class="entry-label" for="entry-name-input">请输入你的名字（最多 10 字，支持中文）</label>
+                  <input
+                    id="entry-name-input"
+                    class="entry-input"
+                    type="text"
+                    maxlength="10"
+                    autocomplete="off"
+                    placeholder="无名萤火"
+                  />
+                  <div class="overlay-buttons overlay-buttons--row">
+                    <button id="btn-entry-skip" class="btn btn--ghost" type="button">跳过</button>
+                    <button id="btn-entry-save" class="btn btn--primary" type="submit">保存成绩</button>
+                  </div>
+                </form>
+              </div>
+            </div>
+
+            <!-- Game Over Overlay -->
+            <div id="overlay-over" class="stage-overlay hidden" role="dialog" aria-modal="true" aria-label="游戏结束">
+              <div class="overlay-card glass-panel overlay-card--wide">
+                <h2 class="overlay-title">游戏结束</h2>
+                <p id="over-rank-banner" class="over-rank-banner hidden"></p>
+                <div id="over-stats-grid" class="stats-grid"></div>
+                <div class="overlay-buttons">
+                  <button id="btn-over-again" class="btn btn--primary" type="button">再来一局 <kbd class="kbd-hint">R</kbd></button>
+                  <div class="overlay-buttons--row">
+                    <button id="btn-over-share" class="btn btn--soft" type="button">复制战绩分享</button>
+                    <button id="btn-over-scores" class="btn btn--ghost" type="button">查看排行榜</button>
+                    <button id="btn-over-menu" class="btn btn--ghost" type="button">返回主菜单</button>
+                  </div>
+                </div>
+                <p id="share-feedback" class="share-feedback" aria-live="polite"></p>
+              </div>
+            </div>
+          </div>
+
+          <!-- Bottom HUD -->
+          <footer class="hud-bottom glass-panel">
+            <div class="lives-wrap" aria-label="剩余生命">
+              <canvas id="lives-canvas" width="160" height="32"></canvas>
+            </div>
+            <div id="buffs-bar" class="buffs-bar" aria-live="polite"></div>
+            <div id="hud-mode-tag" class="hud-mode-tag">普通 · 经典模式</div>
+          </footer>
+
+          <!-- Touch D-Pad (shown on touch / narrow viewports) -->
+          <div id="touch-controls" class="touch-controls" aria-label="方向控制">
+            <button class="dpad-btn dpad-up" data-dir="up" type="button" aria-label="向上">▲</button>
+            <div class="dpad-mid">
+              <button class="dpad-btn dpad-left" data-dir="left" type="button" aria-label="向左">◀</button>
+              <button class="dpad-btn dpad-down" data-dir="down" type="button" aria-label="向下">▼</button>
+              <button class="dpad-btn dpad-right" data-dir="right" type="button" aria-label="向右">▶</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Wide-screen subtle companion telemetry sidebar -->
+        <aside class="side-telemetry glass-panel" aria-label="游戏状态栏">
+          <div class="side-section">
+            <h3 class="side-heading">夜影动态</h3>
+            <div id="side-shades-list" class="side-shades-list"></div>
+          </div>
+          <div class="side-divider"></div>
+          <div class="side-section">
+            <h3 class="side-heading">林间道具</h3>
+            <div class="side-items-list">
+              <div class="side-item"><span class="dot" style="--c:#ffa848"></span><strong>花蜜</strong><span>高额加分</span></div>
+              <div class="side-item"><span class="dot" style="--c:#96e4ff"></span><strong>冰晶花</strong><span>冻结 4 秒</span></div>
+              <div class="side-item"><span class="dot" style="--c:#82ffa0"></span><strong>疾风叶</strong><span>加速 6 秒</span></div>
+              <div class="side-item"><span class="dot" style="--c:#ffe88c"></span><strong>守护光环</strong><span>抵挡一次</span></div>
+            </div>
+          </div>
+          <div class="side-divider"></div>
+          <div class="side-section side-keys">
+            <h3 class="side-heading">快捷操作</h3>
+            <div class="key-row"><span>移动 / 预转弯</span><kbd>WASD / ↑↓←→</kbd></div>
+            <div class="key-row"><span>暂停 / 继续</span><kbd>P / Esc</kbd></div>
+            <div class="key-row"><span>静音切换</span><kbd>M</kbd></div>
+            <div class="key-row"><span>全屏模式</span><kbd>F</kbd></div>
+          </div>
+        </aside>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <section id="screen-settings" class="screen screen--modal" role="dialog" aria-modal="true" aria-label="游戏设置">
+      <div class="modal-card glass-panel">
+        <div class="modal-header">
+          <h2 class="modal-title">游戏设置</h2>
+          <button class="icon-btn modal-close" data-close-modal type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">游戏难度</div>
+              <div id="desc-difficulty" class="setting-desc">普通：3 条生命，平衡的追逐节奏</div>
+            </div>
+            <div class="segmented" data-setting="difficulty">
+              <button type="button" data-val="easy">简单</button>
+              <button type="button" data-val="normal">普通</button>
+              <button type="button" data-val="hard">困难</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">游戏模式</div>
+              <div id="desc-night" class="setting-desc">经典模式：全图明亮视野；夜行模式：仅照亮萤萤身边</div>
+            </div>
+            <div class="segmented" data-setting="night_mode">
+              <button type="button" data-val="false">经典模式</button>
+              <button type="button" data-val="true">夜行模式</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">起始关卡</div>
+              <div class="setting-desc">三张主题地图循环递增，每过一关夜影更快</div>
+            </div>
+            <div class="segmented" data-setting="start_level">
+              <button type="button" data-val="1">萤火森林</button>
+              <button type="button" data-val="2">月光湖畔</button>
+              <button type="button" data-val="3">幽光洞穴</button>
+            </div>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">游戏音效</div>
+              <div class="setting-desc">五声音阶光露旋律与技能音效（游戏中按 M 可随时切换）</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="toggle-sound" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div class="setting-info">
+              <div class="setting-name">夏夜虫鸣</div>
+              <div class="setting-desc">柔和的夏夜森林环境氛围音</div>
+            </div>
+            <label class="toggle-switch">
+              <input id="toggle-ambient" type="checkbox" checked />
+              <span class="toggle-track"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="modal-note">设置自动保存于本机浏览器</span>
+          <button class="btn btn--primary" data-close-modal type="button">保存并返回</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== LEADERBOARD MODAL ==================== -->
+    <section id="screen-scores" class="screen screen--modal" role="dialog" aria-modal="true" aria-label="排行榜">
+      <div class="modal-card modal-card--wide glass-panel">
+        <div class="modal-header">
+          <h2 class="modal-title">光之排行榜</h2>
+          <button class="icon-btn modal-close" data-close-modal type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div id="scores-container" class="scores-container"></div>
+
+        <div class="modal-footer">
+          <button id="btn-clear-scores" class="btn btn--danger-ghost" type="button">清空记录</button>
+          <button class="btn btn--primary" data-close-modal type="button">返回主菜单</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== HELP MODAL ==================== -->
+    <section id="screen-help" class="screen screen--modal" role="dialog" aria-modal="true" aria-label="玩法说明">
+      <div class="modal-card modal-card--wide glass-panel">
+        <div class="modal-header">
+          <h2 class="modal-title">玩法说明</h2>
+          <button class="icon-btn modal-close" data-close-modal type="button" aria-label="关闭">✕</button>
+        </div>
+
+        <div class="help-tabs" role="tablist">
+          <button class="help-tab active" data-help-tab="0" type="button" role="tab">游戏规则</button>
+          <button class="help-tab" data-help-tab="1" type="button" role="tab">角色图鉴</button>
+          <button class="help-tab" data-help-tab="2" type="button" role="tab">道具与计分</button>
+        </div>
+
+        <div class="help-body">
+          <!-- Page 0 -->
+          <div class="help-page active" data-help-page="0">
+            <div class="help-block">
+              <h4>夏夜故事</h4>
+              <p>夏夜的森林里，小萤火虫「萤萤」要收集小径上散落的光露，把黑暗的森林重新点亮。可是四只性格各异的「夜影」正在林间游荡……</p>
+            </div>
+            <div class="help-block">
+              <h4>核心目标与规则</h4>
+              <ul class="help-list">
+                <li>吃光本关所有的<strong>光露</strong>和<strong>萤光果</strong>即可过关；三张地图循环出现，难度逐关递增。</li>
+                <li>被正常状态的夜影碰到会失去一条生命，生命耗尽则游戏结束；每获得 <strong>10,000 分</strong>奖励一条生命（上限 5 条）。</li>
+                <li>吃下<strong>萤光果</strong>后萤萤光芒大盛，夜影褪色惊慌，此时触碰可将其驱散并获得连击高分！</li>
+                <li>左右两侧的<strong>隧道</strong>首尾相通，夜影进入隧道时会明显减速，善用隧道摆脱追击。</li>
+                <li>在「游戏设置」中可体验特色<strong>夜行模式</strong>——黑暗中仅萤萤周围被照亮，只能看到夜影发光的双眼。</li>
+              </ul>
+            </div>
+            <div class="help-block">
+              <h4>操作指南</h4>
+              <div class="help-keys-grid">
+                <div class="help-key-item"><span class="key-combo"><kbd>↑↓←→</kbd> / <kbd>WASD</kbd></span><span>移动（支持提前按键预转弯）</span></div>
+                <div class="help-key-item"><span class="key-combo"><kbd>P</kbd> / <kbd>Esc</kbd></span><span>暂停 / 继续游戏</span></div>
+                <div class="help-key-item"><span class="key-combo"><kbd>M</kbd></span><span>开启 / 关闭游戏音效</span></div>
+                <div class="help-key-item"><span class="key-combo"><kbd>F</kbd></span><span>切换全屏沉浸模式</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Page 1 -->
+          <div class="help-page" data-help-page="1">
+            <div id="help-characters" class="help-cards-grid"></div>
+          </div>
+
+          <!-- Page 2 -->
+          <div class="help-page" data-help-page="2">
+            <div class="score-pills">
+              <div class="score-pill"><span class="pill-dot pill-dot--dew"></span><strong>光露</strong><span class="mono">+10 分</span></div>
+              <div class="score-pill"><span class="pill-dot pill-dot--berry"></span><strong>萤光果</strong><span>+50 分 · 强光</span></div>
+              <div class="score-pill score-pill--wide"><span class="pill-dot pill-dot--dispel"></span><strong>连续驱散夜影</strong><span class="mono">200 → 400 → 800 → 1600</span></div>
+            </div>
+            <p class="help-note">每关吃掉 <strong>30%</strong> 和 <strong>70%</strong> 的光露时，影巢下方会随机刷新一个持续 10 秒的林间道具（夜行模式下道具会自己发光）：</p>
+            <div id="help-items" class="help-cards-grid"></div>
+          </div>
+        </div>
+
+        <div class="modal-footer">
+          <span class="modal-note">Esc 或点击按钮返回</span>
+          <button class="btn btn--primary" data-close-modal type="button">知道了</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
