@@ -84,6 +84,7 @@ class FireflyApp {
     this._setupGameCanvas();
     this._buildMenuShades();
     this._buildHelpGraphics();
+    this._buildSideItems();
     this._syncSettingsUI();
     this._syncMenuStatus();
     this._bindEvents();
@@ -125,6 +126,7 @@ class FireflyApp {
       hudModeTag: $("hud-mode-tag"),
       buffsBar: $("buffs-bar"),
       sideShadesList: $("side-shades-list"),
+      sideItemsList: $("side-items-list"),
 
       btnHudSound: $("btn-hud-sound"),
       btnHudPause: $("btn-hud-pause"),
@@ -293,6 +295,40 @@ class FireflyApp {
       textWrap.append(h5, p);
       card.append(cv, textWrap);
       this.dom.helpItems.appendChild(card);
+    }
+  }
+
+  _buildSideItems() {
+    this.sideItemRows = {};
+    this.dom.sideItemsList.innerHTML = "";
+    const specs = [
+      ["nectar", "高额加分"],
+      ["frost", "冻结 4 秒"],
+      ["wind", "加速 6 秒"],
+      ["shield", "抵挡一次"],
+    ];
+    for (const [kind, effect] of specs) {
+      const info = C.ITEM_INFO[kind];
+      const row = document.createElement("div");
+      row.className = "side-item";
+      row.style.setProperty("--c", info.hex);
+
+      const cv = this._createMiniCanvas(28, 28, (ctx, t) => {
+        ctx.clearRect(0, 0, 28, 28);
+        drawItem(ctx, kind, 14, 14, t, 0.72, true);
+      });
+      cv.className = "side-item-icon";
+      cv.setAttribute("aria-hidden", "true");
+
+      const nameEl = document.createElement("strong");
+      nameEl.textContent = info.name;
+
+      const effectEl = document.createElement("span");
+      effectEl.textContent = effect;
+
+      row.append(cv, nameEl, effectEl);
+      this.dom.sideItemsList.appendChild(row);
+      this.sideItemRows[kind] = row;
     }
   }
 
@@ -780,9 +816,7 @@ class FireflyApp {
     } else if (this.activeScreen === "game") {
       this._updateGame(dt);
       this._drawGame();
-      if (this.activeModal === "help") {
-        this._drawVisibleMiniCanvases();
-      }
+      this._drawVisibleMiniCanvases();
     }
 
     requestAnimationFrame((nextTs) => this._loop(nextTs));
@@ -1017,6 +1051,11 @@ class FireflyApp {
           `;
         })
         .join("");
+
+      const activeKind = w.item ? w.item.kind : null;
+      for (const [kind, row] of Object.entries(this.sideItemRows || {})) {
+        row.classList.toggle("is-active", kind === activeKind);
+      }
     }
   }
 

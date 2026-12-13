@@ -685,7 +685,7 @@ export function drawItem(ctx, kind, x, y, t, scale = 1.0, withGlow = true) {
   } else if (kind === "wind") {
     ctx.save();
     ctx.translate(x, y);
-    ctx.rotate(((30 + Math.sin(t * 5) * 15) * Math.PI) / 180);
+    ctx.rotate(((-30 + Math.sin(t * 5) * 15) * Math.PI) / 180);
     ctx.fillStyle = "#78e682";
     ctx.beginPath();
     ctx.ellipse(0, 0, 12 * s, 6 * s, 0, 0, Math.PI * 2);
@@ -702,11 +702,11 @@ export function drawItem(ctx, kind, x, y, t, scale = 1.0, withGlow = true) {
     ctx.lineWidth = Math.max(1, 1.3 * s);
     for (const k of [0, 1]) {
       ctx.beginPath();
-      ctx.arc(x - 10 * s, y + (k * 6 - 1) * s, 5 * s, 0.4, 2.5);
+      ctx.ellipse(x - 10 * s, y + (k * 6.5 - 1.5) * s, 5 * s, 3 * s, 0, Math.PI + 0.5, Math.PI + 2.6);
       ctx.stroke();
     }
   } else if (kind === "shield") {
-    const rad = 10 * s + Math.sin(t * 5) * 1.2;
+    const rad = (10 + Math.sin(t * 5) * 1.2) * s;
     ctx.strokeStyle = "#ffec96";
     ctx.lineWidth = Math.max(1.5, 2.8 * s);
     ctx.beginPath();
